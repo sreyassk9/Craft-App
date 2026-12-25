@@ -1,0 +1,4 @@
+student_id,name,email,phone,department,semester,batch,address,guardian_name,guardian_phone,photo_url,user_id,status
+SIM2024001,Arjun Menon,arjun.menon@example.com,+919876543210,MBA,1,2024-2026,"123 Main St, Kottayam",Sunita Menon,+919876543211,https://example.com/photos/arjun.jpg,,active
+SIM2024002,Priya Nair,priya.nair@example.com,+919876543212,MCA,2,2024-2026,"45 MG Road, Kochi",Ramesh Nair,+919876543213,https://example.com/photos/priya.jpg,,active
+SIM2024003,Rahul Kumar,rahul.kumar@example.com,+919876543214,BBA,3,2024-2027,"78 Hillview, Kottayam",Seema Kumar,+919876543215,,SIM2024003,active

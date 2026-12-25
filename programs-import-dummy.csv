@@ -1,0 +1,4 @@
+program_name,program_type,description,department,organizer,faculty_coordinator,venue,start_date,end_date,registration_deadline,max_participants,status
+Summer Leadership Bootcamp,Workshop,A two-day leadership development program,MBA,Prof. K R Nair,Dr. Meera Thomas,Campus Auditorium,2025-07-10,2025-07-11,2025-07-01,50,Registration Open
+Data Analytics Immersion,Seminar,Hands-on analytics training for business students,MCA,Dr. Priya Menon,Prof. Arun Das,Computer Lab 2,2025-08-05,2025-08-07,2025-07-25,40,Upcoming
+Entrepreneurship Challenge,Competition,Pitch and business plan competition for student teams,BBA,Ms. Anjali George,Dr. Suresh Varma,Innovation Hub,2025-09-15,2025-09-16,2025-09-05,30,Upcoming

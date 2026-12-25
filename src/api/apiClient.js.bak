@@ -1,0 +1,145 @@
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+
+function getToken() {
+  return localStorage.getItem('token');
+}
+
+async function request(path, options = {}) {
+  const token = getToken();
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...options.headers,
+  };
+
+  const res = await fetch(`${API_URL}${path}`, {
+    ...options,
+    headers,
+  });
+
+  if (res.status === 401) {
+    localStorage.removeItem('token');
+    window.location.href = '/login';
+    throw new Error('Session expired');
+  }
+
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || `Request failed: ${res.status}`);
+  }
+
+  if (res.status === 204) return null;
+  return res.json();
+}
+
+function makeEntityClient(resource) {
+  return {
+    list: (sort, limit) => {
+      const params = new URLSearchParams();
+      if (sort) params.set('sort', sort);
+      if (limit) params.set('limit', limit);
+      const qs = params.toString();
+      return request(`/${resource}${qs ? `?${qs}` : ''}`);
+    },
+    filter: (query = {}, sort, limit) => {
+      const params = new URLSearchParams();
+      Object.entries(query).forEach(([k, v]) => params.set(k, v));
+      if (sort) params.set('sort', sort);
+      if (limit) params.set('limit', limit);
+      return request(`/${resource}?${params.toString()}`);
+    },
+    get: (id) => request(`/${resource}/${id}`),
+    create: (data) => request(`/${resource}`, { method: 'POST', body: JSON.stringify(data) }),
+    update: (id, data) => request(`/${resource}/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    delete: (id) => request(`/${resource}/${id}`, { method: 'DELETE' }),
+    bulkCreate: (data) => request(`/${resource}/bulk`, { method: 'POST', body: JSON.stringify(data) }),
+  };
+}
+
+export const api = {
+  // Auth
+  auth: {
+    async login(email, password) {
+      const { token, user } = await request('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      });
+      localStorage.setItem('token', token);
+      return user;
+    },
+    async register({ email, password, full_name }) {
+      const { token, user } = await request('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ email, password, full_name }),
+      });
+      localStorage.setItem('token', token);
+      return user;
+    },
+    async me() {
+      return request('/auth/me');
+    },
+    async registerAdmin({ email, password, full_name }) {
+      return request('/auth/register-admin', {
+        method: 'POST',
+        body: JSON.stringify({ email, password, full_name }),
+      });
+    },
+    async forgotPassword(email) {
+      return request('/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      });
+    },
+    async resetPassword(token, newPassword) {
+      return request('/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ token, newPassword }),
+      });
+    },
+    logout() {
+      localStorage.removeItem('token');
+    },
+    isAuthenticated() {
+      return !!getToken();
+    },
+  },
+
+  // Entities
+  entities: {
+    Student: {
+      ...makeEntityClient('students'),
+      getMine: () => request('/students/me'),
+    },
+    User: makeEntityClient('users'),
+    Attendance: {
+      ...makeEntityClient('attendance'),
+      getMine: () => request('/attendance/me'),
+    },
+    Mark: {
+      ...makeEntityClient('marks'),
+      getMine: () => request('/marks/me'),
+    },
+    Program: {
+      ...makeEntityClient('programs'),
+      getDetails: (id) => request(`/programs/${id}`),
+      addParticipant: (programId, data) => request(`/programs/${programId}/participants`, { method: 'POST', body: JSON.stringify(data) }),
+      updateParticipant: (programId, participantId, data) => request(`/programs/${programId}/participants/${participantId}`, { method: 'PUT', body: JSON.stringify(data) }),
+      removeParticipant: (programId, participantId) => request(`/programs/${programId}/participants/${participantId}`, { method: 'DELETE' }),
+    },
+    Notification: makeEntityClient('notifications'),
+  },
+
+  // AI Assistant
+  ai: {
+    chat: (message, history = []) => request('/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify({ message, history }),
+    }).then(r => r.reply),
+  },
+
+  search: {
+    query: (q) => request(`/search?q=${encodeURIComponent(q)}`),
+  },
+};
+
+

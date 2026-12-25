@@ -1,0 +1,196 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  password     String
+  full_name    String
+  role         String   @default("student")
+  student      Student?
+  conversations Conversation[]
+  aiSettings   AISettings?
+  created_date DateTime @default(now())
+  updated_date DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Student {
+  id                  String               @id @default(uuid())
+  student_id          String               @unique
+  name                String
+  email               String               @unique
+  phone               String?
+  department          String
+  semester            Int
+  batch               String
+  address             String?
+  guardian_name       String?
+  guardian_phone      String?
+  photo_url           String?
+  user_id             String?              @unique
+  user                User?                @relation(fields: [user_id], references: [id], onDelete: SetNull)
+  status              String               @default("active")
+  programParticipants ProgramParticipant[]
+  created_date        DateTime             @default(now())
+  updated_date        DateTime             @updatedAt
+
+  @@map("students")
+}
+
+model Notification {
+  id                String   @id @default(uuid())
+  title             String
+  message           String
+  type              String   @default("general")
+  target_department String?
+  target_semester   Int      @default(0)
+  target_program_id String?
+  target_student_id String?
+  is_read_by        String?
+  priority          String   @default("medium")
+  created_date      DateTime @default(now())
+  updated_date      DateTime @updatedAt
+
+  id                String   @id @default(uuid())
+  title             String
+  message           String
+  type              String   @default("general")
+  target_department String?
+  target_semester   Int      @default(0)
+  target_program_id String?
+  target_student_id String?
+  is_read_by        String?
+  priority          String   @default("medium")
+  created_date      DateTime @default(now())
+  updated_date      DateTime @updatedAt
+
+  @@map("notifications")
+}
+
+model Program {
+  id                    String               @id @default(uuid())
+  program_name          String
+  program_type          String
+  description           String
+  department            String
+  organizer             String
+  faculty_coordinator   String
+  venue                 String
+  start_date            DateTime
+  end_date              DateTime
+  registration_deadline DateTime
+  max_participants      Int
+  status                String
+  participants          ProgramParticipant[]
+  created_date          DateTime             @default(now())
+  updated_date          DateTime             @updatedAt
+
+  @@map("programs")
+}
+
+model ProgramParticipant {
+  id                   String   @id @default(uuid())
+  program_id           String
+  student_id           String
+  role                 String   @default("Participant")
+  participation_status String   @default("Registered")
+  remarks              String?
+  created_date         DateTime @default(now())
+  updated_date         DateTime @updatedAt
+
+  program Program @relation(fields: [program_id], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [student_id], references: [student_id], onDelete: Cascade)
+
+  @@unique([program_id, student_id], name: "program_student_unique")
+  @@map("program_participants")
+}
+
+model Conversation {
+  id              String    @id @default(uuid())
+  user_id         String
+  user            User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  title           String
+  model           String
+  token_usage     Int       @default(0)
+  response_time_ms Int      @default(0)
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+  messages        Message[]
+  memories        ChatMemory[]
+
+  @@map("ai_conversations")
+}
+
+model Message {
+  id              String   @id @default(uuid())
+  conversation_id String
+  conversation    Conversation @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  role            String
+  content         String
+  tool_name       String?
+  tool_input      String?
+  tool_output     String?
+  created_at      DateTime @default(now())
+
+  @@map("ai_messages")
+}
+
+model AISettings {
+  id               String   @id @default(uuid())
+  user_id          String   @unique
+  user             User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  model            String
+  embedding_model  String
+  temperature      Float    @default(0.7)
+  memory_length    Int      @default(8)
+  max_tokens       Int      @default(1024)
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  @@map("ai_settings")
+}
+
+model KnowledgeDocument {
+  id          String   @id @default(uuid())
+  title       String
+  source      String
+  source_type String
+  content     String
+  metadata    String?
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+  embeddings  Embedding[]
+
+  @@map("ai_knowledge_documents")
+}
+
+model Embedding {
+  id          String   @id @default(uuid())
+  document_id String?
+  document    KnowledgeDocument? @relation(fields: [document_id], references: [id], onDelete: Cascade)
+  text        String
+  metadata    String?
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  @@map("ai_embeddings")
+}
+
+model ChatMemory {
+  id              String   @id @default(uuid())
+  conversation_id String
+  conversation    Conversation @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  summary         String
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@map("ai_chat_memory")
+}
